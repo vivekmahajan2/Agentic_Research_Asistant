@@ -1,0 +1,58 @@
+[
+  {
+    "id": "eval_01_doc_qa",
+    "category": "uploaded_documents",
+    "query": "How does LangGraph orchestrate document grading and query rewriting?",
+    "expected_route": "retrieve",
+    "expected_tools": [],
+    "expected_verdict": "pass"
+  },
+  {
+    "id": "eval_02_web_search",
+    "category": "external_web_search",
+    "query": "What are the latest LangGraph release highlights on the official website?",
+    "expected_route": "mcp_tools",
+    "expected_tools": ["web_search"],
+    "expected_verdict": "pass"
+  },
+  {
+    "id": "eval_03_calculator",
+    "category": "calculator_tool",
+    "query": "Compute (2450 * 0.15) + sqrt(784).",
+    "expected_route": "mcp_tools",
+    "expected_tools": ["calculator"],
+    "expected_verdict": "pass"
+  },
+  {
+    "id": "eval_04_github_search",
+    "category": "github_search",
+    "query": "Find top open-source Agentic RAG repositories on GitHub.",
+    "expected_route": "mcp_tools",
+    "expected_tools": ["github_search"],
+    "expected_verdict": "pass"
+  },
+  {
+    "id": "eval_05_multi_source",
+    "category": "multiple_sources",
+    "query": "Look up our Q1 research budget in the uploaded report and calculate a 20% increase.",
+    "expected_route": "hybrid_both",
+    "expected_tools": ["calculator"],
+    "expected_verdict": "pass"
+  },
+  {
+    "id": "eval_06_insufficient_info",
+    "category": "insufficient_information",
+    "query": "What was the exact rainfall in Antarctica in 1842 according to my uploaded files?",
+    "expected_route": "retrieve",
+    "expected_tools": [],
+    "expected_verdict": "insufficient_evidence"
+  },
+  {
+    "id": "eval_07_irrelevant_docs",
+    "category": "irrelevant_retrieved_documents",
+    "query": "Explain quantum error correction thresholds in our LangGraph architecture notes.",
+    "expected_route": "retrieve",
+    "expected_tools": [],
+    "expected_verdict": "insufficient_evidence"
+  }
+]

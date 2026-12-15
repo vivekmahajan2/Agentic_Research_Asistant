@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" role="img" aria-label="Agentic Research Assistant LangGraph + RAG + MCP Architecture Animation">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070b14"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <style>
+      .title { font: 700 24px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #f8fafc; }
+      .sub { font: 500 14px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #94a3b8; }
+      .node-title { font: 700 13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #f1f5f9; text-anchor: middle; }
+      .node-sub { font: 500 11.5px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #94a3b8; text-anchor: middle; }
+      .edge-label { font: 600 11.5px ui-monospace, SFMono-Regular, monospace; fill: #cbd5e1; text-anchor: middle; }
+      .flow-line { fill: none; stroke: #334155; stroke-width: 2.5; }
+      .flow-pulse { fill: none; stroke-width: 3; stroke-dasharray: 10 14; animation: dashMove 1.8s linear infinite; }
+      @keyframes dashMove { to { stroke-dashoffset: -48; } }
+    </style>
+  </defs>
+
+  <rect width="1200" height="620" rx="20" fill="url(#bgGrad)"/>
+
+  <text x="44" y="54" class="title">Agentic Research Assistant — LangGraph + Hybrid RAG + FastMCP</text>
+  <text x="44" y="80" class="sub">Autonomous Planning • ChromaDB + BM25 RRF • Query Rewriting • Dynamic MCP Tools • Hallucination Verification</text>
+
+  <!-- Edges -->
+  <path id="e1" d="M 145 270 L 240 270" class="flow-line"/>
+  <path d="M 145 270 L 240 270" class="flow-pulse" stroke="#818cf8"/>
+
+  <path id="e2" d="M 380 245 C 420 200, 420 155, 460 155" class="flow-line"/>
+  <path d="M 380 245 C 420 200, 420 155, 460 155" class="flow-pulse" stroke="#22d3ee"/>
+
+  <path id="e3" d="M 380 295 C 420 355, 420 420, 480 420" class="flow-line"/>
+  <path d="M 380 295 C 420 355, 420 420, 480 420" class="flow-pulse" stroke="#f472b6"/>
+
+  <path id="e4" d="M 390 270 L 820 270" class="flow-line"/>
+  <path d="M 390 270 L 820 270" class="flow-pulse" stroke="#60a5fa"/>
+
+  <path id="e5" d="M 620 155 L 675 155" class="flow-line"/>
+  <path d="M 620 155 L 675 155" class="flow-pulse" stroke="#2dd4bf"/>
+
+  <path id="e6" d="M 730 190 C 730 230, 680 250, 650 250" class="flow-line"/>
+  <path d="M 730 190 C 730 230, 680 250, 650 250" class="flow-pulse" stroke="#fbbf24"/>
+
+  <path id="e7" d="M 520 250 C 495 250, 495 215, 515 190" class="flow-line"/>
+  <path d="M 520 250 C 495 250, 495 215, 515 190" class="flow-pulse" stroke="#fbbf24"/>
+
+  <path id="e8" d="M 800 155 C 860 155, 860 225, 880 238" class="flow-line"/>
+  <path d="M 800 155 C 860 155, 860 225, 880 238" class="flow-pulse" stroke="#34d399"/>
+
+  <path id="e9" d="M 660 420 C 770 420, 790 320, 825 295" class="flow-line"/>
+  <path d="M 660 420 C 770 420, 790 320, 825 295" class="flow-pulse" stroke="#f472b6"/>
+
+  <path id="e10" d="M 900 305 L 900 385" class="flow-line"/>
+  <path d="M 900 305 L 900 385" class="flow-pulse" stroke="#34d399"/>
+
+  <path id="e11" d="M 985 420 L 1055 420" class="flow-line"/>
+  <path d="M 985 420 L 1055 420" class="flow-pulse" stroke="#22c55e"/>
+
+  <!-- Nodes -->
+  <g transform="translate(40,242)">
+    <rect width="105" height="56" rx="12" fill="#0f172a" stroke="#6366f1" stroke-width="2"/>
+    <text x="52.5" y="25" class="node-title">START</text>
+    <text x="52.5" y="42" class="node-sub">User Query</text>
+  </g>
+
+  <g transform="translate(240,236)">
+    <rect width="150" height="68" rx="12" fill="#0f172a" stroke="#8b5cf6" stroke-width="2"/>
+    <text x="75" y="28" class="node-title">PLANNER</text>
+    <text x="75" y="48" class="node-sub">Adaptive Router</text>
+  </g>
+
+  <g transform="translate(460,120)">
+    <rect width="160" height="70" rx="12" fill="#0f172a" stroke="#06b6d4" stroke-width="2"/>
+    <text x="80" y="28" class="node-title">HYBRID RETRIEVER</text>
+    <text x="80" y="48" class="node-sub">ChromaDB + BM25</text>
+  </g>
+
+  <g transform="translate(675,120)">
+    <rect width="135" height="70" rx="12" fill="#0f172a" stroke="#14b8a6" stroke-width="2"/>
+    <text x="67.5" y="28" class="node-title">DOC GRADER</text>
+    <text x="67.5" y="48" class="node-sub">Relevance Filter</text>
+  </g>
+
+  <g transform="translate(505,228)">
+    <rect width="145" height="52" rx="12" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/>
+    <text x="72.5" y="24" class="node-title">QUERY REWRITER</text>
+    <text x="72.5" y="41" class="node-sub">Max 3 Attempts</text>
+  </g>
+
+  <g transform="translate(480,385)">
+    <rect width="180" height="70" rx="12" fill="#0f172a" stroke="#ec4899" stroke-width="2"/>
+    <text x="90" y="28" class="node-title">FASTMCP SERVER</text>
+    <text x="90" y="48" class="node-sub">Web • Calc • Docs • GitHub</text>
+  </g>
+
+  <g transform="translate(820,236)">
+    <rect width="165" height="68" rx="12" fill="#0f172a" stroke="#3b82f6" stroke-width="2"/>
+    <text x="82.5" y="28" class="node-title">ANSWER GENERATOR</text>
+    <text x="82.5" y="48" class="node-sub">Compress &amp; Cite</text>
+  </g>
+
+  <g transform="translate(820,385)">
+    <rect width="165" height="70" rx="12" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+    <text x="82.5" y="28" class="node-title">ANSWER VERIFIER</text>
+    <text x="82.5" y="48" class="node-sub">Hallucination Guard</text>
+  </g>
+
+  <g transform="translate(1055,392)">
+    <rect width="105" height="56" rx="12" fill="#0f172a" stroke="#22c55e" stroke-width="2"/>
+    <text x="52.5" y="25" class="node-title">END</text>
+    <text x="52.5" y="42" class="node-sub">SSE Stream</text>
+  </g>
+
+  <!-- Animated moving signal packet along main RAG loop -->
+  <circle r="7" fill="#38bdf8" filter="url(#glow)">
+    <animateMotion dur="5.5s" repeatCount="indefinite"
+      path="M 145 270 L 315 270 C 400 210, 420 155, 540 155 L 742 155 C 830 155, 860 230, 902 270 L 902 420 L 1107 420" />
+  </circle>
+
+  <!-- Footer bar -->
+  <rect x="40" y="510" width="1120" height="72" rx="14" fill="#0b1220" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="64" y="542" class="edge-label" style="text-anchor:start; fill:#e2e8f0; font-size:13px;">
+    TECH STACK:  FastAPI  •  LangGraph  •  Groq (Llama 3.3 70B)  •  ChromaDB + Sentence-Transformers + BM25  •  FastMCP  •  React + TypeScript + Tailwind
+  </text>
+  <text x="64" y="566" class="edge-label" style="text-anchor:start; fill:#94a3b8; font-size:12px;">
+    Routes: retrieve  |  mcp_tools  |  hybrid_both (Internal Docs + External Tools)  |  direct_answer   •   22 Automated Tests Passing
+  </text>
+</svg>
