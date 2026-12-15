@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agentic Research Assistant — Workflow Animation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #070b14;
+      --card: #0f172a;
+      --border: #1e293b;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #6366f1;
+      --primary-foreground: #ffffff;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+    }
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="mx-auto max-w-6xl space-y-4">
+    <!-- Header & Controls -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-base sm:text-lg font-semibold text-[var(--foreground)]">
+          Agentic Research Assistant — Live Architecture Animation
+        </h1>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          LangGraph + Hybrid RAG (ChromaDB & BM25) + FastMCP + Groq Llama 3.3 70B + Answer Verifier
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-play" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">
+          Pause
+        </button>
+        <button id="btn-restart" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-80 transition">
+          Restart Loop
+        </button>
+        <button id="btn-record" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 transition">
+          Export Video (.webm)
+        </button>
+      </div>
+    </div>
+
+    <!-- Scenario Selector -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+      <div id="scenario-tabs" class="flex flex-wrap gap-2">
+        <button data-scenario="0" class="scenario-btn px-3 py-1.5 rounded-lg text-xs font-medium transition">
+          1. Adaptive RAG + Query Rewrite
+        </button>
+        <button data-scenario="1" class="scenario-btn px-3 py-1.5 rounded-lg text-xs font-medium transition">
+          2. Dynamic FastMCP Tool Call
+        </button>
+        <button data-scenario="2" class="scenario-btn px-3 py-1.5 rounded-lg text-xs font-medium transition">
+          3. Multi-Source Hybrid Synthesis
+        </button>
+        <button data-scenario="3" class="scenario-btn px-3 py-1.5 rounded-lg text-xs font-medium transition">
+          4. Hallucination Guard &amp; Revision
+        </button>
+      </div>
+
+      <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <input id="chk-autoloop" type="checkbox" checked class="accent-[var(--primary)]" />
+          Auto-cycle scenarios
+        </label>
+        <span id="record-status" class="font-mono text-[12px]"></span>
+      </div>
+    </div>
+
+    <!-- 16:9 High-DPI Animation Canvas -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 overflow-hidden">
+      <div class="w-full overflow-x-auto">
+        <canvas id="stage" width="1280" height="720" class="w-full h-auto block rounded-xl"></canvas>
+      </div>
+    </div>
+
+    <!-- Tips for posting -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 text-xs text-[var(--muted-foreground)] flex flex-wrap items-center justify-between gap-2">
+      <span>
+        Tip: Click <strong class="text-[var(--foreground)]">Export Video (.webm)</strong> to record a clean 1280×720 HD loop ready to upload on LinkedIn, X, or GitHub.
+      </span>
+      <span class="font-mono">1280 × 720 • 30 FPS</span>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+
+    const NODES = {
+      start:     { x: 100, y: 245, w: 112, h: 52, label: "USER QUERY",       sub: "FastAPI / SSE",      color: "#6366f1" },
+      planner:   { x: 265, y: 245, w: 148, h: 64, label: "PLANNER",          sub: "Intent & Router",    color: "#8b5cf6" },
+      retriever: { x: 475, y: 125, w: 168, h: 64, label: "HYBRID RETRIEVER", sub: "ChromaDB + BM25",    color: "#06b6d4" },
+      grader:    { x: 695, y: 125, w: 152, h: 64, label: "DOC GRADER",       sub: "Relevance Check",    color: "#14b8a6" },
+      rewriter:  { x: 585, y: 255, w: 162, h: 58, label: "QUERY REWRITER",   sub: "Optimize Search",    color: "#f59e0b" },
+      mcp:       { x: 525, y: 390, w: 184, h: 66, label: "FASTMCP TOOLS",    sub: "Web • Calc • GitHub",color: "#ec4899" },
+      generator: { x: 915, y: 245, w: 170, h: 68, label: "ANSWER GEN",       sub: "Compress & Cite",    color: "#3b82f6" },
+      verifier:  { x: 915, y: 405, w: 170, h: 66, label: "ANSWER VERIFIER",  sub: "Hallucination Guard",color: "#10b981" },
+      end:       { x: 1155,y: 325, w: 124, h: 56, label: "VERIFIED END",     sub: "Streamed UI",        color: "#22c55e" }
+    };
+
+    const EDGES = [
+      ["start", "planner"],
+      ["planner", "retriever"],
+      ["planner", "mcp"],
+      ["planner", "generator"],
+      ["retriever", "grader"],
+      ["grader", "rewriter"],
+      ["rewriter", "retriever"],
+      ["grader", "generator"],
+      ["grader", "mcp"],
+      ["mcp", "generator"],
+      ["generator", "verifier"],
+      ["verifier", "generator"],
+      ["verifier", "end"]
+    ];
+
+    const SCENARIOS = [
+      {
+        title: "Scenario 1: Adaptive RAG + Query Rewrite Loop",
+        query: '"How does it avoid infinite loops in retrieval?"',
+        route: "retrieve",
+        steps: [
+          { from: "start",     to: "planner",   dur: 1.1, badge: "Parsing user intent", state: { route: "pending", attempts: 0, tools: "—", verify: "pending", note: "User asks ambiguous pronoun 'it'" } },
+          { from: "planner",   to: "retriever", dur: 1.1, badge: "Route: retrieve (top_k=5)", state: { route: "retrieve", attempts: 1, tools: "none", verify: "pending", note: "Fetching ChromaDB + BM25 chunks" } },
+          { from: "retriever", to: "grader",    dur: 1.0, badge: "Grading 5 chunks...", state: { route: "retrieve", attempts: 1, tools: "none", verify: "pending", note: "Attempt 1 chunks scored off-topic" } },
+          { from: "grader",    to: "rewriter",  dur: 1.1, badge: "Irrelevant -> Rewrite Query", state: { route: "retrieve", attempts: 1, tools: "none", verify: "pending", note: "Rewriting 'it' -> 'LangGraph retrieval cap'" } },
+          { from: "rewriter",  to: "retriever", dur: 1.1, badge: "Retry Retrieval (Attempt 2)", state: { route: "retrieve", attempts: 2, tools: "none", verify: "pending", note: "Hybrid RRF hits router.py & graph.py" } },
+          { from: "retriever", to: "grader",    dur: 0.9, badge: "Grading Attempt 2...", state: { route: "retrieve", attempts: 2, tools: "none", verify: "pending", note: "3 of 5 chunks graded RELEVANT" } },
+          { from: "grader",    to: "generator", dur: 1.1, badge: "Context Compressed + Cited", state: { route: "retrieve", attempts: 2, tools: "none", verify: "pending", note: "Synthesizing answer with [p. X] citations" } },
+          { from: "generator", to: "verifier",  dur: 1.1, badge: "Verifying Grounding...", state: { route: "retrieve", attempts: 2, tools: "none", verify: "passed", note: "0 hallucinations detected -> PASS" } },
+          { from: "verifier",  to: "end",       dur: 1.0, badge: "Delivered via SSE!", state: { route: "retrieve", attempts: 2, tools: "none", verify: "passed", note: "Streamed answer + trace to React UI" } }
+        ]
+      },
+      {
+        title: "Scenario 2: Dynamic FastMCP Tool Selection",
+        query: '"Find top LangGraph repos on GitHub & compute 15% of 2400"',
+        route: "mcp_tools",
+        steps: [
+          { from: "start",     to: "planner",   dur: 1.1, badge: "Inspecting MCP catalog", state: { route: "pending", attempts: 0, tools: "4 discovered", verify: "pending", note: "Planner reads dynamic FastMCP schemas" } },
+          { from: "planner",   to: "mcp",       dur: 1.2, badge: "Route: mcp_tools", state: { route: "mcp_tools", attempts: 0, tools: "github_search, calculator", verify: "pending", note: "Groq bind_tools() picks 2 of 4 tools" } },
+          { from: "mcp",       to: "mcp",       dur: 1.4, badge: "Executing over stdio...", state: { route: "mcp_tools", attempts: 0, tools: "calc=360 | repos=5", verify: "pending", note: "AST-safe math & GitHub REST API" } },
+          { from: "mcp",       to: "generator", dur: 1.1, badge: "Formatting External Sources", state: { route: "mcp_tools", attempts: 0, tools: "github_search, calculator", verify: "pending", note: "Citing repo URLs + computed result" } },
+          { from: "generator", to: "verifier",  dur: 1.1, badge: "Verifying Tool Outputs...", state: { route: "mcp_tools", attempts: 0, tools: "github_search, calculator", verify: "passed", note: "Numbers & URLs match tool JSON" } },
+          { from: "verifier",  to: "end",       dur: 1.0, badge: "Delivered via SSE!", state: { route: "mcp_tools", attempts: 0, tools: "github_search, calculator", verify: "passed", note: "Streamed answer + tool trace to UI" } }
+        ]
+      },
+      {
+        title: "Scenario 3: Multi-Source Hybrid Synthesis",
+        query: '"Look up Q1 budget in report.pdf and add a 20% buffer"',
+        route: "hybrid_both",
+        steps: [
+          { from: "start",     to: "planner",   dur: 1.1, badge: "Needs Docs + Calculator", state: { route: "pending", attempts: 0, tools: "4 discovered", verify: "pending", note: "Multi-source query detected" } },
+          { from: "planner",   to: "retriever", dur: 1.1, badge: "Route: hybrid_both", state: { route: "hybrid_both", attempts: 1, tools: "pending", verify: "pending", note: "Searching uploaded report.pdf" } },
+          { from: "retriever", to: "grader",    dur: 1.0, badge: "Grader: Q1 Budget = $5000", state: { route: "hybrid_both", attempts: 1, tools: "pending", verify: "pending", note: "Relevant chunk found [report.pdf, p. 1]" } },
+          { from: "grader",    to: "mcp",       dur: 1.2, badge: "Passing Doc Context -> MCP", state: { route: "hybrid_both", attempts: 1, tools: "calculator(5000*1.2)", verify: "pending", note: "FastMCP computes 5000 * 1.2 = 6000" } },
+          { from: "mcp",       to: "generator", dur: 1.1, badge: "Combining Doc + Tool", state: { route: "hybrid_both", attempts: 1, tools: "calculator -> 6000", verify: "pending", note: "Separating Internal Doc vs External Tool" } },
+          { from: "generator", to: "verifier",  dur: 1.1, badge: "Verifying Dual Citations...", state: { route: "hybrid_both", attempts: 1, tools: "calculator -> 6000", verify: "passed", note: "Both doc citation & math verified" } },
+          { from: "verifier",  to: "end",       dur: 1.0, badge: "Delivered via SSE!", state: { route: "hybrid_both", attempts: 1, tools: "calculator -> 6000", verify: "passed", note: "Grounded multi-source answer ready" } }
+        ]
+      },
+      {
+        title: "Scenario 4: Hallucination Detection & Revision",
+        query: '"What latency SLA is guaranteed in architecture.txt?"',
+        route: "retrieve",
+        steps: [
+          { from: "start",     to: "planner",   dur: 1.0, badge: "Route: retrieve", state: { route: "retrieve", attempts: 1, tools: "none", verify: "pending", note: "Querying knowledge base" } },
+          { from: "planner",   to: "retriever", dur: 1.0, badge: "Hybrid Search (top_k=5)", state: { route: "retrieve", attempts: 1, tools: "none", verify: "pending", note: "Retrieved architecture.txt chunks" } },
+          { from: "retriever", to: "grader",    dur: 0.9, badge: "2 Relevant Chunks", state: { route: "retrieve", attempts: 1, tools: "none", verify: "pending", note: "Passed to Answer Generator" } },
+          { from: "grader",    to: "generator", dur: 1.0, badge: "Drafting Initial Answer", state: { route: "retrieve", attempts: 1, tools: "none", verify: "pending", note: "Draft mentions an unverified number" } },
+          { from: "generator", to: "verifier",  dur: 1.2, badge: "ALERT: Unsupported Claim!", state: { route: "retrieve", attempts: 1, tools: "none", verify: "revise", note: "Verifier flagged claim not in context" } },
+          { from: "verifier",  to: "generator", dur: 1.2, badge: "Revising with Feedback", state: { route: "retrieve", attempts: 1, tools: "none", verify: "revising", note: "Removing unsupported SLA figure" } },
+          { from: "generator", to: "verifier",  dur: 1.1, badge: "Re-verifying Answer...", state: { route: "retrieve", attempts: 1, tools: "none", verify: "passed", note: "Grounded & safe -> PASS" } },
+          { from: "verifier",  to: "end",       dur: 1.0, badge: "Verified Answer Delivered", state: { route: "retrieve", attempts: 1, tools: "none", verify: "passed", note: "Zero hallucinations shipped" } }
+        ]
+      }
+    ];
+
+    let currentScenario = 0;
+    let stepIndex = 0;
+    let stepProgress = 0;
+    let isPlaying = true;
+    let autoLoop = true;
+    let lastTs = performance.now();
+
+    function getThemePalette() {
+      const isLight = document.documentElement.classList.contains("light");
+      return isLight
+        ? {
+            bg: "#f8fafc",
+            grid: "#e2e8f0",
+            card: "#ffffff",
+            cardBorder: "#cbd5e1",
+            text: "#0f172a",
+            muted: "#475569",
+            edge: "#cbd5e1",
+            hudBg: "#f1f5f9"
+          }
+        : {
+            bg: "#070b14",
+            grid: "#131c2e",
+            card: "#0f172a",
+            cardBorder: "#1e293b",
+            text: "#f1f5f9",
+            muted: "#94a3b8",
+            edge: "#26334d",
+            hudBg: "#0b1220"
+          };
+    }
+
+    function updateTabButtons() {
+      document.querySelectorAll(".scenario-btn").forEach((btn) => {
+        const idx = Number(btn.getAttribute("data-scenario"));
+        if (idx === currentScenario) {
+          btn.className = "scenario-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] transition";
+        } else {
+          btn.className = "scenario-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition";
+        }
+      });
+    }
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function edgeCurvePoints(aId, bId) {
+      const a = NODES[aId];
+      const b = NODES[bId];
+      if (aId === bId) {
+        return { p0: [a.x, a.y - a.h / 2], cp1: [a.x - 60, a.y - 80], cp2: [a.x + 60, a.y - 80], p1: [a.x + 12, a.y - a.h / 2] };
+      }
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      if (aId === "verifier" && bId === "generator") {
+        return { p0: [a.x - 45, a.y - a.h / 2], cp1: [a.x - 105, (a.y + b.y) / 2], cp2: [b.x - 105, (a.y + b.y) / 2], p1: [b.x - 45, b.y + b.h / 2] };
+      }
+      if (aId === "generator" && bId === "verifier") {
+        return { p0: [a.x + 25, a.y + a.h / 2], cp1: [a.x + 45, (a.y + b.y) / 2], cp2: [b.x + 45, (a.y + b.y) / 2], p1: [b.x + 25, b.y - b.h / 2] };
+      }
+      if (aId === "grader" && bId === "rewriter") {
+        return { p0: [a.x - 20, a.y + a.h / 2], cp1: [a.x - 20, a.y + 85], cp2: [b.x + 40, b.y - 45], p1: [b.x + 30, b.y - b.h / 2] };
+      }
+      if (aId === "rewriter" && bId === "retriever") {
+        return { p0: [a.x - 30, a.y - a.h / 2], cp1: [a.x - 40, a.y - 55], cp2: [b.x + 20, b.y + 70], p1: [b.x + 15, b.y + b.h / 2] };
+      }
+      return {
+        p0: [a.x, a.y],
+        cp1: [a.x + dx * 0.45, a.y + dy * 0.05],
+        cp2: [b.x - dx * 0.45, b.y - dy * 0.05],
+        p1: [b.x, b.y]
+      };
+    }
+
+    function cubicAt(p0, cp1, cp2, p1, t) {
+      const mt = 1 - t;
+      const x = mt*mt*mt*p0[0] + 3*mt*mt*t*cp1[0] + 3*mt*t*t*cp2[0] + t*t*t*p1[0];
+      const y = mt*mt*mt*p0[1] + 3*mt*mt*t*cp1[1] + 3*mt*t*t*cp2[1] + t*t*t*p1[1];
+      return [x, y];
+    }
+
+    function draw() {
+      const pal = getThemePalette();
+      const sc = SCENARIOS[currentScenario];
+      const activeStep = sc.steps[stepIndex];
+
+      // Background
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle architectural dot grid
+      ctx.fillStyle = pal.grid;
+      for (let gx = 24; gx < canvas.width; gx += 32) {
+        for (let gy = 24; gy < canvas.height; gy += 32) {
+          ctx.beginPath();
+          ctx.arc(gx, gy, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Top title banner inside canvas (great for standalone exported video!)
+      ctx.fillStyle = pal.text;
+      ctx.font = "700 24px Inter, system-ui, sans-serif";
+      ctx.fillText("Agentic Research Assistant — LangGraph + Hybrid RAG + FastMCP", 40, 48);
+
+      ctx.fillStyle = pal.muted;
+      ctx.font = "500 15px Inter, system-ui, sans-serif";
+      ctx.fillText(sc.title + "  •  Query: " + sc.query, 40, 76);
+
+      // Draw all static edges
+      EDGES.forEach(([from, to]) => {
+        if (from === to) return;
+        const c = edgeCurvePoints(from, to);
+        const isActive = activeStep.from === from && activeStep.to === to;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(c.p0[0], c.p0[1]);
+        ctx.bezierCurveTo(c.cp1[0], c.cp1[1], c.cp2[0], c.cp2[1], c.p1[0], c.p1[1]);
+        ctx.strokeStyle = isActive ? NODES[to].color : pal.edge;
+        ctx.lineWidth = isActive ? 3.5 : 2;
+        if (from === "grader" && to === "rewriter" || from === "verifier" && to === "generator") {
+          ctx.setLineDash([6, 6]);
+        }
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Draw nodes
+      Object.entries(NODES).forEach(([id, n]) => {
+        const isSource = activeStep.from === id;
+        const isTarget = activeStep.to === id;
+        const active = isTarget || (isSource && stepProgress < 0.35);
+        const x = n.x - n.w / 2;
+        const y = n.y - n.h / 2;
+
+        if (active) {
+          ctx.save();
+          ctx.shadowColor = n.color;
+          ctx.shadowBlur = 22;
+          ctx.fillStyle = n.color + "33";
+          roundRect(x - 4, y - 4, n.w + 8, n.h + 8, 16);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = pal.card;
+        roundRect(x, y, n.w, n.h, 14);
+        ctx.fill();
+
+        ctx.strokeStyle = active ? n.color : pal.cardBorder;
+        ctx.lineWidth = active ? 2.5 : 1.5;
+        roundRect(x, y, n.w, n.h, 14);
+        ctx.stroke();
+
+        // Top color bar
+        ctx.fillStyle = n.color;
+        roundRect(x + 12, y + 6, n.w - 24, 3, 2);
+        ctx.fill();
+
+        ctx.fillStyle = pal.text;
+        ctx.font = "700 13px Inter, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(n.label, n.x, n.y - 2);
+
+        ctx.fillStyle = pal.muted;
+        ctx.font = "500 12px Inter, system-ui, sans-serif";
+        ctx.fillText(n.sub, n.x, n.y + 16);
+      });
+      ctx.textAlign = "left";
+
+      // Animated data packet along active edge
+      const curve = edgeCurvePoints(activeStep.from, activeStep.to);
+      const ease = stepProgress < 0.5
+        ? 2 * stepProgress * stepProgress
+        : 1 - Math.pow(-2 * stepProgress + 2, 2) / 2;
+      const [px, py] = cubicAt(curve.p0, curve.cp1, curve.cp2, curve.p1, ease);
+      const packetColor = NODES[activeStep.to].color;
+
+      ctx.save();
+      ctx.shadowColor = packetColor;
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = packetColor;
+      ctx.beginPath();
+      ctx.arc(px, py, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(px, py, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Floating status pill above packet
+      ctx.font = "600 12px Inter, system-ui, sans-serif";
+      const badgeText = activeStep.badge;
+      const tw = ctx.measureText(badgeText).width + 20;
+      const bx = Math.max(24, Math.min(canvas.width - tw - 24, px - tw / 2));
+      const by = Math.max(92, py - 42);
+      ctx.fillStyle = packetColor;
+      roundRect(bx, by, tw, 26, 8);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(badgeText, bx + 10, by + 17);
+
+      // Bottom Live AgentState HUD
+      const hudX = 40;
+      const hudY = 515;
+      const hudW = 1200;
+      const hudH = 165;
+      ctx.fillStyle = pal.hudBg;
+      roundRect(hudX, hudY, hudW, hudH, 16);
+      ctx.fill();
+      ctx.strokeStyle = pal.cardBorder;
+      ctx.lineWidth = 1.5;
+      roundRect(hudX, hudY, hudW, hudH, 16);
+      ctx.stroke();
+
+      ctx.fillStyle = pal.text;
+      ctx.font = "700 14px Inter, system-ui, sans-serif";
+      ctx.fillText("LIVE LANGGRAPH AGENTSTATE", hudX + 24, hudY + 32);
+
+      // Step progress bar
+      const totalSteps = sc.steps.length;
+      const progressFrac = (stepIndex + stepProgress) / totalSteps;
+      ctx.fillStyle = pal.cardBorder;
+      roundRect(hudX + 940, hudY + 20, 230, 10, 5);
+      ctx.fill();
+      ctx.fillStyle = packetColor;
+      roundRect(hudX + 940, hudY + 20, Math.max(10, 230 * progressFrac), 10, 5);
+      ctx.fill();
+
+      const cards = [
+        { k: "ROUTE", v: activeStep.state.route, c: "#8b5cf6" },
+        { k: "RETRIEVAL ATTEMPTS", v: String(activeStep.state.attempts) + " / 3", c: "#06b6d4" },
+        { k: "MCP TOOLS", v: activeStep.state.tools, c: "#ec4899" },
+        { k: "VERIFICATION", v: activeStep.state.verify.toUpperCase(), c: activeStep.state.verify === "revise" ? "#ef4444" : "#10b981" }
+      ];
+
+      cards.forEach((item, idx) => {
+        const cx = hudX + 24 + idx * 292;
+        const cy = hudY + 50;
+        ctx.fillStyle = pal.card;
+        roundRect(cx, cy, 272, 64, 12);
+        ctx.fill();
+        ctx.strokeStyle = pal.cardBorder;
+        roundRect(cx, cy, 272, 64, 12);
+        ctx.stroke();
+
+        ctx.fillStyle = pal.muted;
+        ctx.font = "600 12px Inter, system-ui, sans-serif";
+        ctx.fillText(item.k, cx + 14, cy + 23);
+
+        ctx.fillStyle = item.c;
+        ctx.font = "700 16px ui-monospace, SFMono-Regular, monospace";
+        ctx.fillText(item.v, cx + 14, cy + 48);
+      });
+
+      ctx.fillStyle = pal.muted;
+      ctx.font = "500 14px Inter, system-ui, sans-serif";
+      ctx.fillText("Step " + (stepIndex + 1) + "/" + totalSteps + ":  " + activeStep.state.note, hudX + 24, hudY + 143);
+
+      ctx.textAlign = "right";
+      ctx.fillText("Stack: Groq Llama 3.3 70B • ChromaDB + BM25 • FastMCP • FastAPI • React", hudX + hudW - 24, hudY + 143);
+      ctx.textAlign = "left";
+    }
+
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (isPlaying) {
+        const sc = SCENARIOS[currentScenario];
+        const curDur = sc.steps[stepIndex].dur;
+        stepProgress += dt / curDur;
+        if (stepProgress >= 1) {
+          stepProgress = 0;
+          stepIndex += 1;
+          if (stepIndex >= sc.steps.length) {
+            stepIndex = 0;
+            if (autoLoop) {
+              currentScenario = (currentScenario + 1) % SCENARIOS.length;
+              updateTabButtons();
+            }
+          }
+        }
+      }
+
+      draw();
+      requestAnimationFrame(tick);
+    }
+
+    document.getElementById("btn-play").addEventListener("click", (e) => {
+      isPlaying = !isPlaying;
+      e.target.textContent = isPlaying ? "Pause" : "Play";
+    });
+
+    document.getElementById("btn-restart").addEventListener("click", () => {
+      stepIndex = 0;
+      stepProgress = 0;
+      isPlaying = true;
+      document.getElementById("btn-play").textContent = "Pause";
+    });
+
+    document.getElementById("chk-autoloop").addEventListener("change", (e) => {
+      autoLoop = e.target.checked;
+    });
+
+    document.querySelectorAll(".scenario-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentScenario = Number(btn.getAttribute("data-scenario"));
+        stepIndex = 0;
+        stepProgress = 0;
+        updateTabButtons();
+      });
+    });
+
+    // Video recorder for LinkedIn / X posting
+    document.getElementById("btn-record").addEventListener("click", () => {
+      const statusEl = document.getElementById("record-status");
+      const btn = document.getElementById("btn-record");
+      if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
+        statusEl.textContent = "MediaRecorder not supported in this view — open in Chrome/Edge to export.";
+        return;
+      }
+
+      const sc = SCENARIOS[currentScenario];
+      const totalMs = sc.steps.reduce((acc, s) => acc + s.dur * 1000, 0);
+      stepIndex = 0;
+      stepProgress = 0;
+      isPlaying = true;
+      document.getElementById("btn-play").textContent = "Pause";
+
+      const stream = canvas.captureStream(30);
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+        ? "video/webm;codecs=vp9"
+        : "video/webm";
+      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4000000 });
+      const chunks = [];
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+      };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "agentic-rag-scenario-" + (currentScenario + 1) + ".webm";
+        a.click();
+        URL.revokeObjectURL(url);
+        btn.disabled = false;
+        statusEl.textContent = "Downloaded .webm!";
+      };
+
+      btn.disabled = true;
+      statusEl.textContent = "Recording " + (totalMs / 1000).toFixed(1) + "s loop...";
+      recorder.start();
+      setTimeout(() => recorder.stop(), totalMs + 250);
+    });
+
+    window.addEventListener("themechange", draw);
+    updateTabButtons();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
